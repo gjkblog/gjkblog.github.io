@@ -1,0 +1,274 @@
+/* ================================================================
+   深度学习 第三篇 · 把神经网络写进 Python
+   风格：矩阵实验室（Matrix Lab）
+   —— 紫黑深空 + 矩阵网格暗纹卡片 + 数据流青/粉，非玻璃磨砂。
+   标题层级（由大到小）：h1 > h3章 > h4题 > h6注
+================================================================ */
+:root{
+    --bg:#0a0618;
+    --cyan:#00e5ff;
+    --purple:#b388ff;
+    --pink:#ff7ab8;
+    --gold:#ffd166;
+    --text:#d7d8e3;
+    --dim:#8b8fa3;
+    --line:rgba(255,255,255,0.07);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+    font-family:"Cascadia Code","JetBrains Mono","Fira Code",Consolas,"Microsoft YaHei",monospace;
+    background:
+        radial-gradient(circle at 18% 12%, #261754 0%, transparent 46%),
+        radial-gradient(circle at 82% 86%, #0f2f55 0%, transparent 42%),
+        linear-gradient(160deg,#0a0618 0%,#0e0a22 55%,#131a3a 100%);
+    background-attachment:fixed;
+    color:var(--text);
+    font-size:17px;
+    line-height:1.9;
+    overflow-x:hidden;
+}
+#tf-canvas{
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    z-index:0;
+}
+
+/* ===== 阅读卡：纯深卡 + 发光边框 + 矩阵格网暗纹 ===== */
+.reader-container{
+    position:relative;
+    z-index:1;
+    width:min(1080px,92vw);
+    margin:44px auto 80px;
+    padding:0 46px 34px;
+    background:
+        linear-gradient(rgba(120,90,255,0.055) 1px,transparent 1px) 0 0 / 100% 46px,
+        linear-gradient(90deg,rgba(120,90,255,0.045) 1px,transparent 1px) 0 0 / 46px 100%,
+        linear-gradient(180deg,rgba(25,17,54,0.96) 0%,rgba(13,10,34,0.97) 100%);
+    border:1px solid rgba(179,136,255,0.4);
+    border-radius:18px;
+    box-shadow:
+        0 0 0 1px rgba(0,229,255,0.12),
+        0 0 34px rgba(140,90,255,0.2),
+        0 26px 64px rgba(0,0,0,0.65),
+        inset 0 0 70px rgba(90,60,210,0.08);
+}
+
+/* 顶部标题栏 */
+.reader-bar{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    margin:0 -46px 0;
+    padding:13px 46px;
+    background:rgba(10,7,28,0.85);
+    border-bottom:1px solid rgba(179,136,255,0.28);
+    border-radius:18px 18px 0 0;
+}
+.reader-bar .dot{width:12px;height:12px;border-radius:50%;flex:none;}
+.dot.r{background:#ff5f56;box-shadow:0 0 8px rgba(255,95,86,.6);}
+.dot.y{background:#ffbd2e;box-shadow:0 0 8px rgba(255,189,46,.6);}
+.dot.g{background:#27c93f;box-shadow:0 0 8px rgba(39,201,63,.6);}
+.file-tag{color:var(--dim);font-size:13px;letter-spacing:0.5px;margin-left:6px;}
+.file-tag b{color:var(--cyan);font-weight:600;}
+#back{
+    margin-left:auto;
+    padding:7px 18px;
+    font-size:14px;
+    color:var(--cyan);
+    text-decoration:none;
+    border:1px solid rgba(0,229,255,0.35);
+    border-radius:99px;
+    transition:all .25s;
+}
+#back:hover{transform:translateY(-2px);box-shadow:0 0 14px rgba(0,229,255,.45);background:rgba(0,229,255,.08);}
+
+#content{padding-top:30px;}
+
+/* ===== 标题层级 ===== */
+#content h1{
+    font-size:2.1em;
+    font-weight:800;
+    line-height:1.35;
+    margin:0 0 0.9em;
+    padding-bottom:0.5em;
+    background:linear-gradient(90deg,var(--purple),var(--cyan));
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    color:transparent;
+    border-bottom:2px solid rgba(179,136,255,0.4);
+}
+/* 标题里的 <strong> 单独也铺一层渐变，防止继承失效导致标题丢色 */
+#content h1 strong{
+    background:linear-gradient(90deg,var(--purple),var(--cyan));
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+    color:transparent;
+}
+#content h3{
+    color:var(--cyan);
+    font-size:1.5em;
+    font-weight:700;
+    margin:2.2em 0 1em;
+    padding:10px 16px;
+    background:linear-gradient(90deg,rgba(0,229,255,0.14),transparent);
+    border-left:6px solid var(--cyan);
+    border-radius:0 10px 10px 0;
+}
+#content h4{
+    color:var(--purple);
+    font-size:1.34em;
+    font-weight:700;
+    margin:1.8em 0 0.8em;
+    padding:9px 16px;
+    background:rgba(179,136,255,0.12);
+    border-left:6px solid var(--purple);
+    border-radius:0 10px 10px 0;
+}
+#content h4::before{content:'░ ';}
+#content h5{
+    color:var(--pink);
+    font-size:1.1em;
+    margin:1.6em 0 0.6em;
+}
+#content h6{
+    display:inline-block;
+    color:var(--dim);
+    font-size:0.98em;
+    font-weight:600;
+    background:rgba(255,255,255,0.05);
+    border-left:3px solid #5b6b7a;
+    padding:6px 14px;
+    border-radius:0 6px 6px 0;
+    margin:1.2em 0 0.4em;
+}
+#content h3 strong,#content h4 strong,#content h5 strong,#content h6 strong{
+    color:inherit;font-weight:inherit;
+}
+
+/* ===== 正文 ===== */
+#content p{color:var(--text);margin:0 0 1.05em;}
+#content strong{color:#ffffff;}
+#content em{
+    color:var(--gold);
+    font-style:normal;
+    background:rgba(255,209,102,0.08);
+    padding:0 6px;
+    border-radius:4px;
+}
+#content blockquote{
+    margin:0 0 1.4em;
+    padding:14px 20px;
+    background:rgba(179,136,255,0.09);
+    border-left:4px solid var(--purple);
+    border-radius:0 10px 10px 0;
+}
+#content blockquote p{color:var(--dim);margin:0 0 0.6em;}
+#content blockquote p:last-child{margin:0;}
+#content ul,#content ol{margin:0 0 1.1em;padding-left:1.6em;}
+#content li{margin:0.35em 0;}
+#content li::marker{color:var(--cyan);}
+#content hr{border:none;border-top:1px dashed rgba(255,255,255,0.15);margin:2em 0;}
+
+/* 行内代码 */
+#content code{
+    font-family:"Cascadia Code",Consolas,monospace;
+    color:var(--cyan);
+    background:rgba(0,229,255,0.09);
+    border-radius:4px;
+    padding:1px 6px;
+    font-size:0.92em;
+}
+
+/* Python 代码块 */
+#content pre{
+    position:relative;
+    margin:1.1em 0 1.4em;
+    padding:20px 22px;
+    background:rgba(7,9,24,0.9);
+    border:1px solid rgba(0,229,255,0.28);
+    border-radius:12px;
+    overflow-x:auto;
+    box-shadow:0 12px 24px rgba(0,0,0,0.4);
+}
+#content pre::after{
+    content:'python';
+    position:absolute;
+    top:11px;right:14px;
+    font-size:12px;
+    letter-spacing:1px;
+    color:rgba(0,229,255,0.6);
+    border:1px solid rgba(0,229,255,0.3);
+    border-radius:99px;
+    padding:2px 10px;
+    background:rgba(0,229,255,0.06);
+}
+#content pre code{
+    background:none;
+    padding:0;
+    color:#d6f6ff;
+    font-size:0.95em;
+    line-height:1.75;
+}
+/* highlight.js 高亮后的代码块：透明底 + 保留 token 配色 */
+#content pre code.hljs{
+    background:transparent;
+    color:#d6f6ff;
+}
+#content pre code.hljs .hljs-comment,
+#content pre code.hljs .hljs-prolog,
+#content pre code.hljs .hljs-doctype,
+#content pre code.hljs .hljs-cdata{
+    color:#8ba7b7;
+    font-style:italic;
+}
+#content pre code.hljs .hljs-keyword,
+#content pre code.hljs .hljs-selector-tag,
+#content pre code.hljs .hljs-type{
+    color:#ff8c8c;
+}
+#content pre code.hljs .hljs-string,
+#content pre code.hljs .hljs-regexp,
+#content pre code.hljs .hljs-number,
+#content pre code.hljs .hljs-literal{
+    color:#a5d6a5;
+}
+#content pre code.hljs .hljs-function .hljs-title,
+#content pre code.hljs .hljs-built_in,
+#content pre code.hljs .hljs-title.function_{
+    color:#82c1ff;
+}
+#content pre code.hljs .hljs-attr,
+#content pre code.hljs .hljs-attribute,
+#content pre code.hljs .hljs-variable,
+#content pre code.hljs .hljs-params{
+    color:#ffd48a;
+}
+#content pre code.hljs .hljs-symbol,
+#content pre code.hljs .hljs-bullet,
+#content pre code.hljs .hljs-section,
+#content pre code.hljs .hljs-meta{
+    color:#c084fc;
+}
+
+/* KaTeX 公式 */
+#content .katex-display{
+    margin:1.2em 0;
+    padding:14px 18px;
+    background:rgba(10,18,42,0.6);
+    border:1px solid rgba(179,136,255,0.3);
+    border-radius:12px;
+    overflow-x:auto;
+}
+#content .katex{color:#eef;font-size:1.06em;}
+
+/* 小屏 */
+@media(max-width:700px){
+    body{font-size:15.5px;}
+    .reader-container{padding:0 18px 22px;margin:18px auto 60px;}
+    .reader-bar{margin:0 -18px 0;padding:11px 18px;border-radius:14px 14px 0 0;}
+    #content h1{font-size:1.7em;}
+}
