@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>深度学习 第三篇：把神经网络写进 Python</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+    <canvas id="tf-canvas"></canvas>
+    <div class="reader-container">
+        <div class="reader-bar">
+            <span class="dot r"></span>
+            <span class="dot y"></span>
+            <span class="dot g"></span>
+            <span class="file-tag">neural3.py — <b>DL NOTES · 第三篇</b></span>
+            <a id="back" href="../../index.html">← 返回首页</a>
+        </div>
+        <div id="content">加载中…</div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked-highlight@2.2.1/lib/index.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+    <script>
+        /* Python 代码高亮：marked 渲染代码块时按语言上色 */
+        (function(){
+            var markedApi=window.marked;
+            if(!markedApi || !window.markedHighlight || !window.hljs) return;
+            var PY=/^\s*(from\s|import\s|def\s|class\s|print\(|for\s|while\s|if\s|return\s|raise\s|#)/m;
+            var FLOW=/[│└►▼↑↓→◀﹤]/;
+            markedApi.use(
+                window.markedHighlight.markedHighlight({
+                    langPrefix:'hljs language-',
+                    highlight:function(code,lang){
+                        try{
+                            if(lang && hljs.getLanguage(lang)) return hljs.highlight(code,{language:lang}).value;
+                            if(PY.test(code)) return hljs.highlight(code,{language:'python'}).value;
+                            if(FLOW.test(code)) return hljs.highlight(code,{language:'plaintext'}).value;
+                            var guessed=hljs.highlightAuto(code).language||'plaintext';
+                            return hljs.highlight(code,{language:guessed}).value;
+                        }catch(e){ return code; }
+                    }
+                })
+            );
+        })();
+    </script>
+    <script>
+        var file=new URLSearchParams(location.search).get('file')||'deeplearning3.md';
+        fetch(file)
+            .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+            .then(function(md){
+                /* 先把 md 中的数学公式整体挖出换成占位符，
+                   marked 经手时就不会把 _、&、<、\ 等公式内容误当 markdown 语法 */
+                var mathBlocks=[];
+                var hold=function(m){mathBlocks.push(m);return '\uE000'+(mathBlocks.length-1)+'\uE001';};
+                var protectedMd=md
+                    .replace(/\$\$[\s\S]+?\$\$/g, hold)
+                    .replace(/\\\([\s\S]*?\\\)/g, hold)
+                    .replace(/(^|[^\\])\$([^$\n]+?)\$/gm, function(m, pre, inner){
+                        return pre + hold('$'+inner+'$');
+                    });
+                var html=marked.parse(protectedMd);
+                html=html.replace(/\uE000(\d+)\uE001/g, function(m,k){return mathBlocks[+k]||m;});
+                document.getElementById('content').innerHTML=html;
+                if(window.renderMathInElement){
+                    renderMathInElement(document.getElementById('content'),{
+                        delimiters:[
+                            {left:'$$',right:'$$',display:true},
+                            {left:'$',right:'$',display:false},
+                            {left:'\\(',right:'\\)',display:false}
+                        ],
+                        throwOnError:false
+                    });
+                }
+            })
+            .catch(function(e){document.getElementById('content').textContent='加载失败: '+e;});
+    </script>
+    <script src="tensor-flow.js"></script>
+    <script>
+        /* 内嵌在首页 iframe 时，返回首页改为通知父页面关闭覆盖层 */
+        document.getElementById('back').addEventListener('click', function(e){
+            if(window.self !== window.top){
+                e.preventDefault();
+                window.parent.postMessage({type:'blogClose'}, '*');
+            }
+        });
+    </script>
+</body>
+</html>
